@@ -99,14 +99,16 @@
   var attente = document.getElementById('attente');
   var souci = document.getElementById('souci');
   document.getElementById('ouvrir').href = adresse;
-  // Sur iPhone/iPad : Safari bloque souvent la connexion Google dans un cadre.
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
-    document.getElementById('ouvrir').textContent = 'Ouvrir dans Safari';
-    document.querySelector('#souci p').innerHTML = 'Maison n’arrive pas à s’ouvrir ici. Sur iPhone, Safari bloque souvent la connexion Google ' +
-      'dans une appli ajoutée à l’écran d’accueil.<br><br>1. Appuie sur « Ouvrir dans Safari » et connecte-toi à ton compte Google.<br>' +
-      '2. Si ça ne suffit pas : Réglages › Apps › Safari › désactive « Empêcher le suivi intersite ».<br>3. Reviens ici et appuie sur « Réessayer ».';
-    document.querySelector('#souci p').style.textAlign = 'left';
+  // Sur iPhone/iPad, Safari bloque la connexion Google dans un cadre : on ouvre alors la page Google
+  // directement (avec son bandeau), et on s'en souvient pour aller droit au but les fois suivantes.
+  var IOS = /[?&]ios/.test(location.search) || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  function allerChezGoogle() {
+    try { localStorage.setItem('maisonDirect', '1'); } catch (e) {}
+    location.replace(adresse);
   }
+  var direct = false;
+  try { direct = IOS && localStorage.getItem('maisonDirect') === '1' && !/[?&]cadre/.test(location.search); } catch (e) {}
 
   // Petites phrases pendant l'ouverture.
   var phrases = ['On ouvre la porte…', 'On allume la lumière…', 'On enlève ses chaussures…', 'On pose les clés…'];
@@ -131,12 +133,15 @@
       souci.style.display = 'none';
     }
   });
-  // Si l'appli n'a rien dit au bout de 15 s, c'est sûrement qu'il faut se connecter à Google.
+  // Si l'appli n'a rien dit à temps, c'est sûrement qu'il faut se connecter à Google.
   setTimeout(function () {
-    if (!ouverte) { attente.classList.add('cache'); souci.style.display = 'flex'; }
-  }, 15000);
+    if (ouverte || direct) return;
+    if (IOS) { phrase.textContent = 'On passe par Google…'; allerChezGoogle(); return; }
+    attente.classList.add('cache'); souci.style.display = 'flex';
+  }, IOS ? 10000 : 15000);
 
-  cadre.src = adresse;
+  if (direct) location.replace(adresse);
+  else cadre.src = adresse;
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
