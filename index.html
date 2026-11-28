@@ -132,7 +132,9 @@
     (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
   // Dans Safari sur iPhone : d'abord expliquer comment installer, sans partir chez Google
   // (sinon l'icône ajoutée pointerait vers Google, sans logo).
-  var installer = IOS && !autonome;
+  // « ?cadre » : envoyé par le bouton « Essayer le plein écran » de l'appli → on retente le cadre.
+  var reessai = /[?&]cadre\b/.test(location.search);
+  var installer = IOS && !autonome && !reessai;
   var direct = false;
   try { direct = IOS && autonome && localStorage.getItem('maisonDirect') === '1' && !/[?&]cadre\b/.test(location.search); } catch (e) {}
   document.getElementById('sansInstaller').href = adresse;
@@ -156,6 +158,8 @@
     if (e.data === 'maison-ouverte') {
       clearInterval(defile);
       ouverte = true;
+      // Le cadre marche : plus besoin de passer par Google les prochaines fois.
+      try { localStorage.removeItem('maisonDirect'); } catch (err) {}
       attente.classList.add('cache');
       souci.style.display = 'none';
     }
