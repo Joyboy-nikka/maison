@@ -99,6 +99,14 @@
   var attente = document.getElementById('attente');
   var souci = document.getElementById('souci');
   document.getElementById('ouvrir').href = adresse;
+  // Sur iPhone/iPad : Safari bloque souvent la connexion Google dans un cadre.
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) {
+    document.getElementById('ouvrir').textContent = 'Ouvrir dans Safari';
+    document.querySelector('#souci p').innerHTML = 'Maison n'arrive pas à s'ouvrir ici. Sur iPhone, Safari bloque souvent la connexion Google ' +
+      'dans une appli ajoutée à l'écran d'accueil.<br><br>1. Appuie sur « Ouvrir dans Safari » et connecte-toi à ton compte Google.<br>' +
+      '2. Si ça ne suffit pas : Réglages › Apps › Safari › désactive « Empêcher le suivi intersite ».<br>3. Reviens ici et appuie sur « Réessayer ».';
+    document.querySelector('#souci p').style.textAlign = 'left';
+  }
 
   // Petites phrases pendant l'ouverture.
   var phrases = ['On ouvre la porte…', 'On allume la lumière…', 'On enlève ses chaussures…', 'On pose les clés…'];
