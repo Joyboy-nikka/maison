@@ -1,7 +1,7 @@
 // Garde la coquille (page, icônes) sur le téléphone pour qu'elle démarre vite.
 // L'appli Maison elle-même vient toujours de Google, en direct.
-const COQUILLE = 'maison-coquille-v1';
-const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'maison-192.png', 'maison-512.png'];
+const COQUILLE = 'maison-coquille-v2';
+const FICHIERS = ['./', 'index.html', 'manifest.webmanifest', 'maison-192.png', 'maison-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(COQUILLE).then((c) => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
