@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maison</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F2EE">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="maison-192.png">
+<link rel="apple-touch-icon" href="maison-192.png">
+<style>
+  html, body { margin: 0; height: 100%; background: #F4F2EE; overflow: hidden;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1F2421; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #attente, #souci { position: fixed; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 16px; padding: 32px; text-align: center;
+    background: #F4F2EE; transition: opacity .3s; }
+  #attente img { width: 88px; height: 88px; border-radius: 22px; box-shadow: 0 6px 20px rgba(0,0,0,.12); }
+  #attente p { margin: 0; color: #6B6F6A; }
+  #souci { display: none; }
+  #souci h1 { margin: 0; font-size: 22px; }
+  #souci p { margin: 0; color: #4A4F4B; max-width: 340px; line-height: 1.45; }
+  .bouton { display: inline-block; padding: 14px 22px; border-radius: 14px; border: 0;
+    font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+  .principal { background: #2E6049; color: #fff; }
+  .secondaire { background: #fff; color: #1F2421; box-shadow: inset 0 0 0 1px #DDD8CF; }
+  .cache { opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<iframe id="appli" title="Maison" allow="clipboard-read; clipboard-write"></iframe>
+
+<div id="attente">
+  <img src="maison-192.png" alt="">
+  <p>Ouverture de Maison…</p>
+</div>
+
+<div id="souci">
+  <img src="maison-192.png" alt="" style="width:72px;height:72px;border-radius:18px">
+  <h1>Connexion Google nécessaire</h1>
+  <p>Maison n'arrive pas à s'ouvrir ici. Ouvre-la une fois dans Chrome pour te connecter à ton compte Google, puis reviens et appuie sur « Réessayer ».</p>
+  <a id="ouvrir" class="bouton principal" target="_blank" rel="noopener">Ouvrir dans Chrome</a>
+  <button class="bouton secondaire" onclick="location.reload()">Réessayer</button>
+</div>
+
+<script>
+  // Adresse de l'appli Maison (Google Apps Script). « ?test » utilise la version de test.
+  var APPLI = 'https://script.google.com/macros/s/AKfycbwsP67rgPOWPLIrlY8XI4f87ZakUgorOBtoZha7n6rM2TToz0A8Z0NNyjlCOiEvwquzFQ/exec';
+  var TEST = 'https://script.google.com/macros/s/AKfycbwgjy4e1NUl8WoxKUSP_4os5cldk06H0DS0ipOZf6q6mXYLEXbYNSSmmoSV1E-eBm7c/exec';
+  var adresse = /[?&]test\b/.test(location.search) ? TEST : APPLI;
+
+  var cadre = document.getElementById('appli');
+  var attente = document.getElementById('attente');
+  var souci = document.getElementById('souci');
+  document.getElementById('ouvrir').href = adresse;
+
+  var ouverte = false;
+  window.addEventListener('message', function (e) {
+    if (e.data === 'maison-ouverte') {
+      ouverte = true;
+      attente.classList.add('cache');
+      souci.style.display = 'none';
+    }
+  });
+  // Si l'appli n'a rien dit au bout de 15 s, c'est sûrement qu'il faut se connecter à Google.
+  setTimeout(function () {
+    if (!ouverte) { attente.classList.add('cache'); souci.style.display = 'flex'; }
+  }, 15000);
+
+  cadre.src = adresse;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+</script>
+</body>
+</html>
