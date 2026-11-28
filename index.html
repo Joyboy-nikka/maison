@@ -101,14 +101,14 @@
   document.getElementById('ouvrir').href = adresse;
   // Sur iPhone/iPad, Safari bloque la connexion Google dans un cadre : on ouvre alors la page Google
   // directement (avec son bandeau), et on s'en souvient pour aller droit au but les fois suivantes.
-  var IOS = /[?&]ios/.test(location.search) || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+  var IOS = /[?&]ios\b/.test(location.search) || /iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function allerChezGoogle() {
     try { localStorage.setItem('maisonDirect', '1'); } catch (e) {}
     location.replace(adresse);
   }
   var direct = false;
-  try { direct = IOS && localStorage.getItem('maisonDirect') === '1' && !/[?&]cadre/.test(location.search); } catch (e) {}
+  try { direct = IOS && localStorage.getItem('maisonDirect') === '1' && !/[?&]cadre\b/.test(location.search); } catch (e) {}
 
   // Petites phrases pendant l'ouverture.
   var phrases = ['On ouvre la porte…', 'On allume la lumière…', 'On enlève ses chaussures…', 'On pose les clés…'];
