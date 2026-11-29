@@ -72,6 +72,21 @@
   #installer li svg { width: 20px; height: 20px; vertical-align: -4px; fill: none; stroke: #2E6049; stroke-width: 2;
     stroke-linecap: round; stroke-linejoin: round; }
   #installer p { margin: 0; max-width: 340px; color: var(--doux); line-height: 1.45; text-align: center; }
+  #horsLigne { position: fixed; inset: 0; display: none; overflow-y: auto; background: var(--fond);
+    padding: calc(16px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; }
+  #horsLigne .bandeau { background: var(--mur); border-radius: 14px; padding: 12px 14px; margin-bottom: 16px;
+    box-shadow: inset 0 0 0 1px var(--fumee); font-size: 14px; color: var(--doux); line-height: 1.4; }
+  #horsLigne .bandeau b { color: var(--texte); }
+  #horsLigne h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--doux); margin: 20px 0 8px; }
+  #horsLigne .carte { background: var(--mur); border-radius: 14px; padding: 4px 14px; box-shadow: inset 0 0 0 1px var(--fumee); }
+  #horsLigne .ligne { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--vitre); font-size: 15px; }
+  #horsLigne .ligne:last-child { border-bottom: 0; }
+  #horsLigne .jour { width: 74px; flex: none; font-weight: 600; }
+  #horsLigne .repas { flex: 1; min-width: 0; }
+  #horsLigne .repas span { display: block; color: var(--doux); font-size: 13px; }
+  #horsLigne .rayon { font-size: 12px; color: var(--doux); padding-top: 10px; font-weight: 600; }
+  #horsLigne .fait { text-decoration: line-through; color: var(--doux); }
+  #horsLigne .q { margin-left: auto; color: var(--doux); white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -109,7 +124,55 @@
   <a id="sansInstaller" class="bouton secondaire">Ouvrir sans installer</a>
 </div>
 
+<div id="horsLigne" aria-live="polite"></div>
+
 <script>
+  // ---- Hors connexion : l'appli nous confie une petite copie (menu, courses, virements), en lecture seule.
+  function ech(s) { return String(s == null ? '' : s).replace(/[<>&"]/g, function (c) { return { '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]; }); }
+  function afficherHorsLigne() {
+    var copie = null;
+    try { copie = JSON.parse(localStorage.getItem('maisonCopie') || 'null'); } catch (e) {}
+    var zone = document.getElementById('horsLigne');
+    var html = '<div class="bandeau"><b>Pas de connexion.</b> ';
+    if (!copie) {
+      html += 'Maison n’a pas encore de copie sur ce téléphone. Elle en gardera une dès la prochaine ouverture avec du réseau.</div>';
+    } else {
+      var d = new Date(copie.t);
+      html += 'Voici la dernière copie (du ' + d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' à ' +
+        d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) + '), en lecture seule.</div>';
+      var auj = new Date(), aujIso = auj.getFullYear() + '-' + ('0' + (auj.getMonth() + 1)).slice(-2) + '-' + ('0' + auj.getDate()).slice(-2);
+      var jours = (copie.jours || []).filter(function (j) { return j.d >= aujIso; });
+      if (jours.length) {
+        html += '<h2>Au menu</h2><div class="carte">' + jours.map(function (j) {
+          var lib = j.d === aujIso ? 'Aujourd’hui' : j.j.slice(0, 3) + ' ' + Number(j.d.slice(8));
+          return '<div class="ligne"><div class="jour">' + ech(lib) + '</div><div class="repas">' +
+            ech(j.midi || '—') + '<span>Soir : ' + ech(j.soir || '—') + '</span></div></div>';
+        }).join('') + '</div>';
+      }
+      if (copie.courses && copie.courses.liste && copie.courses.liste.length) {
+        var rayon = null;
+        html += '<h2>Liste de courses ' + ech(copie.courses.periode || '') + '</h2><div class="carte">';
+        copie.courses.liste.forEach(function (i) {
+          if (i.rayon !== rayon) { rayon = i.rayon; html += '<div class="rayon">' + ech(rayon || 'Divers') + '</div>'; }
+          html += '<div class="ligne' + (i.fait ? ' fait' : '') + '"><span>' + ech(i.nom) + '</span><span class="q">' + ech(i.q) + '</span></div>';
+        });
+        html += '</div>';
+      }
+      if (copie.virements && copie.virements.length) {
+        html += '<h2>Virements essence à faire</h2><div class="carte">' + copie.virements.map(function (v) {
+          return '<div class="ligne"><span>' + ech(v.date ? v.date.slice(8) + '/' + v.date.slice(5, 7) : '') + ' · ' + ech(v.qui) + '</span><span class="q">' +
+            ech((Math.round(v.prix * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2 })) + ' €</span></div>';
+        }).join('') + '</div>';
+      }
+    }
+    html += '<p style="text-align:center;margin-top:20px"><button class="bouton principal" onclick="location.reload()">Réessayer</button></p>';
+    zone.innerHTML = html;
+    zone.style.display = 'block';
+    document.getElementById('attente').classList.add('cache');
+    document.getElementById('souci').style.display = 'none';
+  }
+  window.addEventListener('online', function () { if (document.getElementById('horsLigne').style.display === 'block') location.reload(); });
+
   // Adresse de l'appli Maison (Google Apps Script). « ?test » utilise la version de test.
   var APPLI = 'https://script.google.com/macros/s/AKfycbwsP67rgPOWPLIrlY8XI4f87ZakUgorOBtoZha7n6rM2TToz0A8Z0NNyjlCOiEvwquzFQ/exec';
   var TEST = 'https://script.google.com/macros/s/AKfycbwgjy4e1NUl8WoxKUSP_4os5cldk06H0DS0ipOZf6q6mXYLEXbYNSSmmoSV1E-eBm7c/exec';
@@ -150,6 +213,10 @@
 
   var ouverte = false;
   window.addEventListener('message', function (e) {
+    if (e.data && e.data.maisonCopie) {
+      try { localStorage.setItem('maisonCopie', JSON.stringify(e.data.maisonCopie)); } catch (err) {}
+      return;
+    }
     if (e.data && e.data.maisonTheme) {
       try { localStorage.setItem('maisonTheme', e.data.maisonTheme); } catch (err) {}
       mettreTheme(e.data.maisonTheme);
@@ -167,11 +234,15 @@
   // Si l'appli n'a rien dit à temps, c'est sûrement qu'il faut se connecter à Google.
   setTimeout(function () {
     if (ouverte || direct || installer) return;
+    if (navigator.onLine === false) { clearInterval(defile); afficherHorsLigne(); return; }
     if (IOS) { phrase.textContent = 'On passe par Google…'; allerChezGoogle(); return; }
     attente.classList.add('cache'); souci.style.display = 'flex';
   }, IOS ? 10000 : 15000);
 
-  if (installer) {
+  if ((navigator.onLine === false || /[?&]horsligne\b/.test(location.search)) && !installer) {
+    clearInterval(defile);
+    afficherHorsLigne();
+  } else if (installer) {
     clearInterval(defile);
     attente.classList.add('cache');
     document.getElementById('installer').style.display = 'flex';
