@@ -211,10 +211,32 @@
     phrase.classList.remove('change'); void phrase.offsetWidth; phrase.classList.add('change');
   }, 1700);
 
+  var eveil = { voulu: false, verrou: null };
+  function gererEveil(oui) {
+    eveil.voulu = oui;
+    if (oui && !eveil.verrou && navigator.wakeLock) {
+      navigator.wakeLock.request('screen').then(function (v) {
+        eveil.verrou = v;
+        v.addEventListener('release', function () { eveil.verrou = null; });
+      }).catch(function () {});
+    } else if (!oui && eveil.verrou) {
+      eveil.verrou.release().catch(function () {});
+      eveil.verrou = null;
+    }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible' && eveil.voulu) gererEveil(true);
+  });
+
   var ouverte = false;
   window.addEventListener('message', function (e) {
     if (e.data && e.data.maisonCopie) {
       try { localStorage.setItem('maisonCopie', JSON.stringify(e.data.maisonCopie)); } catch (err) {}
+      return;
+    }
+    if (e.data && typeof e.data.maisonEveil === 'boolean') {
+      // Mode cuisine : l'écran reste allumé (seule la page principale peut le demander).
+      gererEveil(e.data.maisonEveil);
       return;
     }
     if (e.data && e.data.maisonTheme) {
